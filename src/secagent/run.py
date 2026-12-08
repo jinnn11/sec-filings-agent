@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from secagent import data, grade, questions, systems
 
 SYSTEMS = ("closed_book", "rag", "agent", "oracle")
+WITHOUT: tuple[str, ...] = ()  # tools dropped for an ablation (--without)
 PROJECT_CAP = 60.0  # USD, all runs together, smoke tests included
 
 
@@ -37,7 +38,7 @@ def run_one(system: str, q, model: str, effort: str, retriever) -> dict:
         elif system == "rag":
             a = systems.rag(q, model, effort, retriever)
         elif system == "agent":
-            a = systems.agent(q, model, effort, retriever)
+            a = systems.agent(q, model, effort, retriever, without=WITHOUT)
         else:
             a = systems.oracle(q, model, effort)
     except Exception as e:  # noqa: BLE001 - record and move on
@@ -77,7 +78,10 @@ def main(argv=None) -> None:
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--tag", default="")
     p.add_argument("--max-dollars", type=float, default=5.0, help="stop when spent")
+    p.add_argument("--without", nargs="*", default=[], help="agent tools to drop")
     args = p.parse_args(argv)
+    global WITHOUT
+    WITHOUT = tuple(args.without)
 
     qs = questions.load()[: args.n]
     out_dir = data.RESULTS / "runs"

@@ -1,0 +1,39 @@
+run,qid,label,reason
+oracle__claude-haiku-5-5,a5d425035e1c,restated figure,used a recast/restated comparative
+oracle__claude-haiku-5-5,9812230dc4ce,wrong line item,a different line: tt q2 2026 gaap diluted eps from continuing operations was $4.20 (total net earn
+oracle__claude-haiku-5-5,f27183074c24,wrong line item,"a different line: cencora gaap net income attributable to cencora, inc. for the quarter ended june"
+oracle__claude-haiku-5-5,61fb49a1a2a4,restated figure,used a recast/restated comparative
+oracle__claude-haiku-5-5,8e9c60b47de6,wrong line item,a different line: gaap net income (loss) attributable to common shareholders for the nine months e
+oracle__claude-haiku-5-5,6e3880ab27a2,rounding/arithmetic,"note computes 1,089.0 million but answer says 1,088"
+oracle__claude-haiku-5-5,5eb7e6fc3a9c,rounding/arithmetic,copied the release's rounded percentage (12%)
+oracle__claude-haiku-5-5,3fcfe6b19568,data error,release file holds another company's text
+oracle__claude-haiku-5-5,88402b7681fc,wrong line item,"a different line: honeywell technologies q2 2026 net sales of $5,187m (excluding aerospace, per ta"
+oracle__claude-haiku-5-5,43809aa595b1,restated figure,used a recast/restated comparative
+oracle__claude-haiku-5-5,2c573f56f410,wrong line item,"a different line: net income attributable to pca shareholders for the six months ended june 30, 20"
+oracle__claude-haiku-5-5,9deed21a9e4a,wrong line item,"a different line: net income attributable to pca shareholders for the three months ended june 30, "
+oracle__claude-haiku-5-5,65ba8ea7291f,restated figure,used a recast/restated comparative
+oracle__claude-haiku-5-5,a7bd5b401b1f,wrong line item,"a different line: googl q2 2026 gaap net income available to common stockholders was $112,107 mill"
+oracle__claude-haiku-5-5,bcc49a322f9f,rounding/arithmetic,copied the release's stated percentage instead of computing
+oracle__claude-haiku-5-5,2e1970f0a366,wrong line item,"a different line: net income applicable to common shareholders for nine months ended june 30, 2024"
+oracle__claude-haiku-5-5,55ac1de276ec,wrong line item,"a different line: uses gaap diluted eps from continuing operations, the figure the releases headli"
+oracle__claude-haiku-5-5,92fc0095da0d,restated figure,used a recast/restated comparative
+oracle__claude-haiku-5-5,7662d21426b8,wrong line item,a different line: q2 fy2026 gaap diluted eps was $2.70 versus $0.75 from continuing operations in 
+agent__claude-sonnet-5-5,a5d425035e1c,restated figure,prior-year quarter as recast in the later release
+agent__claude-sonnet-5-5,8c870fc0cde6,wrong line item,"a different line: ppg q2 2026 net income $439m (continuing ops, attributable to ppg) minus southwe"
+agent__claude-sonnet-5-5,372859debc7c,gave up,said the figure is not in the release
+agent__claude-sonnet-5-5,b853a76e88ee,rounding/arithmetic,used a rounded headline figure for one company
+agent__claude-sonnet-5-5,f9c38ef24746,wrong line item,a different line: q2 fy24 net earnings $212.3m + q3 fy24 $313.4m = $525.7m. i used the reported ea
+agent__claude-sonnet-5-5,866d14ba3381,ended without submitting,replied in text instead of calling submit_answer
+agent__claude-sonnet-5-5,c5358d8b6e74,ended without submitting,replied in text instead of calling submit_answer
+agent__claude-sonnet-5-5,9812230dc4ce,wrong line item,a different line: tt's gaap diluted eps from continuing operations was $4.20. exr's diluted eps wa
+agent__claude-sonnet-5-5,3dd6faa7bff8,ended without submitting,replied in text instead of calling submit_answer
+agent__claude-sonnet-5-5,d1170e4a1ebc,ended without submitting,replied in text instead of calling submit_answer
+agent__claude-sonnet-5-5,858c0cd75aeb,wrong line item,a different line: eqt q2 2026 net income attributable: $211m. invh net income attributable to comm
+agent__claude-haiku-5-5,47fc21ef0792,wrong line item,used ex-Aerospace segment sales table
+agent__claude-haiku-5-5,02b40a18a73d,wrong line item,net sales line instead of total revenue
+agent__claude-haiku-5-5,de25b196cfde,turn limit,14 turns without submitting
+agent__claude-haiku-5-5,961a9a531344,wrong line item,rebuilt revenue from segments instead of the reported total
+agent__claude-haiku-5-5,2c573f56f410,wrong line item,two-class figure after participating securities
+agent__claude-haiku-5-5,9deed21a9e4a,wrong line item,two-class figure after participating securities
+agent__claude-haiku-5-5,6e2f462f73c2,restated figure,prior quarter as recast in the later release
+agent__claude-haiku-5-5,b7636b38a77d,turn limit,14 turns without submitting

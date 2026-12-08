@@ -61,6 +61,7 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
         lo, hi = wilson(k, n)
         out.append({
             "run": run, "system": g.system.iloc[0], "model": g.model.iloc[0],
+            "tag": g.tag.iloc[0],
             "questions": n, "correct": k, "accuracy": k / n if n else math.nan,
             "ci95_low": lo, "ci95_high": hi,
             "api_errors": len(g) - n,
@@ -141,7 +142,7 @@ def figures(s: pd.DataFrame, t: pd.DataFrame, e: pd.DataFrame, model: str) -> No
                          "axes.spines.right": False, "axes.edgecolor": "#999999",
                          "axes.labelcolor": "#191919", "text.color": "#191919",
                          "xtick.color": "#666666", "ytick.color": "#666666"})
-    runs = s[s.model == model]
+    runs = s[(s.model == model) & (s.tag == "")]
     systems = [x for x in SYSTEM_ORDER if x in set(runs.system)]
     run_of = dict(zip(runs.system, runs.run, strict=True))
 
@@ -175,10 +176,15 @@ def figures(s: pd.DataFrame, t: pd.DataFrame, e: pd.DataFrame, model: str) -> No
         ax.errorbar(r.usd_per_question * 1000, 100 * r.accuracy,
                     yerr=[[100 * (r.accuracy - r.ci95_low)], [100 * (r.ci95_high - r.accuracy)]],
                     fmt="o", ms=8, color=COLORS[r.system], ecolor="#bbbbbb", capsize=3)
+        off = {"agent": (10, 2, "left"), "oracle": (-10, -26, "right")}.get(r.system, (10, -4, "left"))
         ax.annotate(f"{SYSTEM_NAME[r.system]}\n{100 * r.accuracy:.1f}%, p50 {r.latency_p50_s:.1f}s",
                     (r.usd_per_question * 1000, 100 * r.accuracy), textcoords="offset points",
-                    xytext=(8, -4), fontsize=8, color="#191919")
+                    xytext=off[:2], ha=off[2], fontsize=8, color="#191919")
     ax.set_xscale("log")
+    ax.set_xlim(0.15, 9)
+    ticks = [0.2, 0.5, 1, 2, 5]
+    ax.set_xticks(ticks, [f"${t:g}" for t in ticks])
+    ax.minorticks_off()
     ax.set_xlabel("Cost per 1,000 questions (USD, log scale)")
     ax.set_ylabel("Accuracy (%)")
     ax.set_ylim(0, 105)
@@ -189,27 +195,36 @@ def figures(s: pd.DataFrame, t: pd.DataFrame, e: pd.DataFrame, model: str) -> No
     fig.savefig(data.RESULTS / "fig_accuracy_vs_cost.png", dpi=160)
     plt.close(fig)
 
-    # 3. error types, share of all questions, per system
-    if len(e):
-        palette = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
-        labels = [x for x in taxonomy.ORDER if x in set(e.label)]
-        fig, ax = plt.subplots(figsize=(8, 3.6))
-        y = np.arange(len(systems))
-        left = np.zeros(len(systems))
-        for j, lab in enumerate(labels):
-            vals = np.array([
-                100 * ((e.run == run_of[sy]) & (e.label == lab)).sum()
-                / runs.set_index("system").loc[sy, "questions"] for sy in systems])
-            ax.barh(y, vals, left=left, color=palette[taxonomy.ORDER.index(lab)],
-                    edgecolor="white", linewidth=1.5, label=lab, height=0.6)
+    # 3. hand-labeled reasons for every wrong answer of the agent and oracle runs
+    hand_path = data.RESULTS / "hand_labels.csv"
+    if hand_path.exists():
+        h = pd.read_csv(hand_path)
+        order = ["wrong line item", "restated figure", "rounding/arithmetic", "turn limit",
+                 "ended without submitting", "gave up", "data error"]
+        palette = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#6a4ce2", "#999999"]
+        names = {"oracle__claude-haiku-5-5": "Oracle context (Haiku 5.5, 1,000 q)",
+                 "agent__claude-haiku-5-5": "Agent (Haiku 5.5, 1,000 q)",
+                 "agent__claude-sonnet-5-5": "Agent (Sonnet 5.5, 200 q)"}
+        runs_h = [r for r in names if r in set(h.run)]
+        fig, ax = plt.subplots(figsize=(8.5, 3.4))
+        y = np.arange(len(runs_h))
+        left = np.zeros(len(runs_h))
+        for lab, col in zip(order, palette, strict=True):
+            vals = np.array([((h.run == r) & (h.label == lab)).sum() for r in runs_h], dtype=float)
+            if vals.sum() == 0:
+                continue
+            ax.barh(y, vals, left=left, color=col, edgecolor="white", linewidth=1.5,
+                    label=lab, height=0.6)
             left += vals
-        ax.set_yticks(y, [SYSTEM_NAME[sy] for sy in systems])
+        for yi, tot in zip(y, left, strict=True):
+            ax.text(tot + 0.3, yi, f"{int(tot)} wrong", va="center", fontsize=8, color="#666666")
+        ax.set_yticks(y, [names[r] for r in runs_h])
         ax.invert_yaxis()
-        ax.set_xlabel("Wrong answers, % of questions")
+        ax.set_xlabel("Wrong answers (count, every one read and labeled by hand)")
         ax.xaxis.grid(True, color="#eeeeee")
         ax.set_axisbelow(True)
-        ax.legend(frameon=False, fontsize=8, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.22))
-        ax.set_title(f"What went wrong ({model})", fontsize=11)
+        ax.legend(frameon=False, fontsize=8, ncol=4, loc="upper center", bbox_to_anchor=(0.45, -0.25))
+        ax.set_title("Why answers were wrong when the right release was in hand", fontsize=11)
         fig.tight_layout()
         fig.savefig(data.RESULTS / "fig_error_types.png", dpi=160)
         plt.close(fig)

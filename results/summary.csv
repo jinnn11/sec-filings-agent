@@ -1,0 +1,8 @@
+run,system,model,tag,questions,correct,accuracy,ci95_low,ci95_high,api_errors,no_answer,unit_slips,usd_per_question,usd_total,input_tokens_per_q,output_tokens_per_q,latency_p50_s,latency_p95_s,tool_calls_per_q,llm_calls_per_q
+closed_book__claude-haiku-5-5,closed_book,claude-haiku-5-5,,1000,2,0.002,0.000548632,0.00726296,0,703,3,0.000299149,0.299149,603.296,477.638,2.61461,5.72295,0,1
+rag__claude-haiku-5-5,rag,claude-haiku-5-5,,1000,579,0.579,0.548154,0.609242,0,376,2,0.000931382,0.931382,7793.15,304.134,2.19259,3.96144,0,1
+agent__claude-haiku-5-5,agent,claude-haiku-5-5,,1000,992,0.992,0.984293,0.995941,0,2,0,0.00304483,3.04483,25282.9,1033.08,5.75546,10.919,7.276,5.317
+agent__claude-haiku-5-5__no_list_no_filters,agent,claude-haiku-5-5,no_list_no_filters,100,99,0.99,0.945512,0.998233,0,0,0,0.0034647,0.34647,29717.7,985.87,5.88253,12.9928,6.76,5.05
+agent__claude-haiku-5-5__no_list_releases,agent,claude-haiku-5-5,no_list_releases,100,98,0.98,0.929987,0.994498,0,1,0,0.00283039,0.283039,23393.8,982.01,5.55438,13.8567,6.2,4.6
+oracle__claude-haiku-5-5,oracle,claude-haiku-5-5,,1000,981,0.981,0.970515,0.987803,0,1,0,0.0028561,2.8561,27252,204.967,1.93268,3.17212,0,1
+agent__claude-sonnet-5-5,agent,claude-sonnet-5-5,,200,189,0.945,0.904212,0.969015,0,5,0,0.0405581,8.11163,16614.7,732.87,6.21596,12.2371,6.115,4.72

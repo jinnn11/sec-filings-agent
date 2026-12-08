@@ -337,15 +337,31 @@ class Tools:
             return f"Bad arguments: {e}"
 
 
-def agent(q: Question, model: str, effort: str, retriever, on_step=None) -> Answer:
+def agent(q: Question, model: str, effort: str, retriever, on_step=None,
+          without: tuple[str, ...] = ()) -> Answer:
+    """`without` drops tools by name, for ablations."""
     m = llm.Meter()
+    tool_defs = [t for t in TOOLS if t["name"] not in without]
+    if "search_filters" in without:  # search by text only: no company/period/release filter
+        tool_defs = [
+            {**t, "description": t["description"].replace(" Filters are optional.", ""),
+             "input_schema": {"type": "object", "properties": {
+                 k: v for k, v in t["input_schema"]["properties"].items() if k in ("query", "k")},
+                 "required": ["query"]}}
+            if t["name"] == "search_releases" else t
+            for t in tool_defs
+        ]
+    system = AGENT_SYSTEM
+    if "list_releases" in without:
+        system = "\n".join(
+            x for x in system.splitlines() if not x.startswith("- Find the right release"))
     tools = Tools(retriever)
     messages = [{"role": "user", "content": q.question}]
     steps: list[dict] = []
     calls = 0
     for _ in range(MAX_TURNS):
-        r = llm.create(m, model=model, effort=effort, system=AGENT_SYSTEM,
-                       tools=TOOLS, messages=messages)
+        r = llm.create(m, model=model, effort=effort, system=system,
+                       tools=tool_defs, messages=messages)
         messages.append({"role": "assistant", "content": r.content})
         uses = [b for b in r.content if b.type == "tool_use"]
         if not uses:
