@@ -87,11 +87,15 @@ def main(argv=None) -> None:
     done = set()
     spent = 0.0
     if out.exists():
+        # keep finished rows; drop rows that failed on an API error so they rerun
+        kept = []
         for line in out.read_text().splitlines():
             row = json.loads(line)
-            if not row.get("error", "").startswith(("APIError", "RateLimit", "InternalServer", "APIConnection")):
+            if row.get("error", "") in ("", "turn_limit"):
+                kept.append(line)
                 done.add(row["qid"])
                 spent += row.get("dollars", 0.0)
+        out.write_text("".join(x + "\n" for x in kept))
     todo = [q for q in qs if q.qid not in done]
     left = PROJECT_CAP - project_spend()
     if left <= 0:
