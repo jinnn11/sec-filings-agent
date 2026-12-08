@@ -18,6 +18,15 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from secagent import data, grade, questions, systems
 
 SYSTEMS = ("closed_book", "rag", "agent", "oracle")
+PROJECT_CAP = 60.0  # USD, all runs together, smoke tests included
+
+
+def project_spend() -> float:
+    total = 0.0
+    for path in (data.RESULTS / "runs").glob("*.jsonl"):
+        for line in path.read_text().splitlines():
+            total += json.loads(line).get("dollars", 0.0) or 0.0
+    return total
 
 
 def run_one(system: str, q, model: str, effort: str, retriever) -> dict:
@@ -84,6 +93,10 @@ def main(argv=None) -> None:
                 done.add(row["qid"])
                 spent += row.get("dollars", 0.0)
     todo = [q for q in qs if q.qid not in done]
+    left = PROJECT_CAP - project_spend()
+    if left <= 0:
+        raise SystemExit(f"project spend cap of ${PROJECT_CAP} reached")
+    args.max_dollars = min(args.max_dollars, spent + left)
     print(f"{name}: {len(done)} done, {len(todo)} to run, ${spent:.4f} spent so far", flush=True)
 
     retriever = None

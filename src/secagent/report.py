@@ -217,6 +217,10 @@ def figures(s: pd.DataFrame, t: pd.DataFrame, e: pd.DataFrame, model: str) -> No
 
 def main(argv=None) -> None:
     argv = argv if argv is not None else sys.argv[1:]
+    every = load_runs(include_smoke=True)
+    spend = every.groupby("run").agg(questions=("qid", "count"), usd=("dollars", "sum")).reset_index()
+    spend.loc[len(spend)] = ["TOTAL", spend.questions.sum(), spend.usd.sum()]
+    spend.to_csv(data.RESULTS / "spend.csv", index=False, float_format="%.4f")
     df = load_runs(include_smoke="--smoke" in argv)
     s, t, e = summarize(df), by_type(df), errors(df)
     s.to_csv(data.RESULTS / "summary.csv", index=False, float_format="%.6g")
