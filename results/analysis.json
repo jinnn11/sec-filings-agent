@@ -1,0 +1,70 @@
+{
+  "rag": {
+    "questions": 1000,
+    "gold_releases_all_in_top8": 714,
+    "correct_when_gold_in_top8": 531,
+    "correct_when_gold_missing": 48,
+    "null_answers": 376,
+    "by_type": {
+      "lookup": {
+        "questions": 200,
+        "gold_in_context": 199,
+        "correct": 172
+      },
+      "yoy_pct": {
+        "questions": 200,
+        "gold_in_context": 178,
+        "correct": 123
+      },
+      "two_quarter": {
+        "questions": 200,
+        "gold_in_context": 170,
+        "correct": 147
+      },
+      "cross_company": {
+        "questions": 200,
+        "gold_in_context": 45,
+        "correct": 25
+      },
+      "multi_quarter_sum": {
+        "questions": 200,
+        "gold_in_context": 122,
+        "correct": 112
+      }
+    }
+  },
+  "agent_haiku": {
+    "questions": 1000,
+    "tool_calls_total": {
+      "list_releases": 1218,
+      "search_releases": 2175,
+      "read_release": 2131,
+      "submit_answer": 998,
+      "calculator": 754
+    },
+    "questions_using_list_releases": 1000,
+    "questions_using_filtered_search": 999,
+    "questions_using_calculator": 753,
+    "gold_releases_all_seen": 1000,
+    "submitted": 998
+  },
+  "same_questions": {
+    "first_100": {
+      "agent_haiku": 100,
+      "oracle_haiku": 97,
+      "rag_haiku": 57,
+      "agent_haiku_no_list_releases": 98,
+      "agent_haiku_no_list_no_filters": 99
+    },
+    "first_200": {
+      "agent_haiku": 200,
+      "oracle_haiku": 197,
+      "rag_haiku": 113
+    }
+  },
+  "sonnet_agent_200": {
+    "correct": 189,
+    "ended_without_submit": 4,
+    "haiku_agent_same_200_correct": 200
+  }
+}

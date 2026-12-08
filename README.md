@@ -3,7 +3,33 @@
 A tool-using LLM agent that answers multi-step financial questions over SEC earnings
 press releases, scored automatically against XBRL figures from the matching 10-Q/10-K.
 
-<!-- RESULTS -->
+**Results on 1,000 held-out questions (Claude Haiku 5.5):**
+
+- **The tool-calling agent answered 99.2% exactly right** (992/1000, 95% CI
+  98.4-99.6%) at $3.04 per 1,000 questions and 5.8 s median latency. That is
+  level with handing the model the right releases outright (98.1%).
+- **Single-shot RAG got 57.9%** (12.5% on cross-company questions). One retrieval
+  pass rarely fetches two companies or four quarters, and 8 chunks often miss the
+  needed table. Closed book: 0.2%.
+- **Hybrid retrieval beats either half alone.** The right release is in the top 8
+  chunks for 84.3% of questions, against 62.2% for BM25 and 79.1% for embeddings.
+- **No unit slips** in any agent answer. In the hand-read misses, the usual cause
+  was a defensible but different line item (continuing operations, "available to
+  common") or a restated prior-period figure.
+- **Claude Sonnet 5.5 as the agent scored 189/200**, against Haiku 5.5's 200/200 on
+  the same questions, at 13x the cost.
+
+| System | Accuracy (95% CI) | $ / 1,000 q | p50 / p95 latency |
+| --- | --- | --- | --- |
+| Closed book | 0.2% (0.1-0.7%) | $0.30 | 2.6 / 5.7 s |
+| Single-shot RAG | 57.9% (54.8-60.9%) | $0.93 | 2.2 / 4.0 s |
+| **Tool-calling agent** | **99.2% (98.4-99.6%)** | **$3.04** | 5.8 / 10.9 s |
+| Oracle context (upper bound) | 98.1% (97.1-98.8%) | $2.86 | 1.9 / 3.2 s |
+
+![Accuracy by question type](results/fig_accuracy_by_type.png)
+
+Full results, ablations and the error analysis are in [RESULTS.md](RESULTS.md). Total
+API spend, smoke tests included: $16.00.
 
 ## The problem
 
