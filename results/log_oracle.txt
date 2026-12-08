@@ -39,3 +39,10 @@ oracle__claude-haiku-5-5.jsonl: 0 done, 1000 to run, $0.0000 spent so far
 950/1000  acc 0.880  $2.4171
 975/1000  acc 0.857  $2.4171
 1000/1000  acc 0.836  $2.4171
+oracle__claude-haiku-5-5.jsonl: 857 done, 143 to run, $2.4259 spent so far
+25/143  acc 0.960  $2.4897
+50/143  acc 0.960  $2.5563
+75/143  acc 0.973  $2.6361
+100/143  acc 0.980  $2.7160
+125/143  acc 0.984  $2.7996
+143/143  acc 0.986  $2.8561
