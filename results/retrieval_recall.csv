@@ -1,7 +1,7 @@
-qtype,bm25
-cross_company,0.612
-lookup,0.945
-multi_quarter_sum,0.313
-two_quarter,0.745
-yoy_pct,0.495
-all,0.622
+qtype,bm25,dense,hybrid
+cross_company,0.612,0.46,0.602
+lookup,0.945,0.975,0.995
+multi_quarter_sum,0.313,0.824,0.818
+two_quarter,0.745,0.79,0.91
+yoy_pct,0.495,0.905,0.89
+all,0.622,0.791,0.843

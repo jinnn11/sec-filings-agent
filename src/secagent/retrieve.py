@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pickle
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from difflib import get_close_matches
@@ -35,8 +36,9 @@ class Retriever:
         self.chunks = chunking.load(CHUNKS)
         with open(BM25_PATH, "rb") as f:
             self.bm25: BM25 = pickle.load(f)
-        self.emb = np.load(EMB, mmap_mode="r") if dense and EMB.exists() else None
+        self.emb = np.load(EMB).astype(np.float32) if dense and EMB.exists() else None
         self.encoder = None
+        self._lock = threading.Lock()
         self.tickers = np.array([c.ticker for c in self.chunks])
         self.period = np.array([c.period_end for c in self.chunks])
         self.accession = np.array([c.accession for c in self.chunks])
@@ -77,11 +79,12 @@ class Retriever:
     def dense_scores(self, query: str) -> np.ndarray | None:
         if self.emb is None:
             return None
-        if self.encoder is None:
-            from secagent.embed import Encoder  # noqa: PLC0415
+        with self._lock:  # one encoder shared by the worker threads
+            if self.encoder is None:
+                from secagent.embed import Encoder  # noqa: PLC0415
 
-            self.encoder = Encoder()
-        q = self.encoder.encode([query], query=True)[0]
+                self.encoder = Encoder()
+            q = self.encoder.encode([query], query=True)[0]
         return np.asarray(self.emb @ q, dtype=np.float32)
 
     def search(self, query: str, k: int = 8, mode: str = "hybrid", **filters) -> list[Hit]:
