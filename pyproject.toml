@@ -1,0 +1,29 @@
+[project]
+name = "sec-filings-agent"
+version = "0.1.0"
+description = "A tool-using LLM agent that answers multi-step financial questions over SEC earnings releases, scored against XBRL"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=1.13.0",
+    "numpy>=2.4",
+    "pandas>=3.0",
+    "python-dotenv>=1.2.4",
+]
+
+[project.optional-dependencies]
+embed = ["torch>=2.13.0", "transformers>=5.19.0"]
+demo = ["gradio>=6.30.0"]
+
+[dependency-groups]
+dev = ["pytest>=9.1.1", "matplotlib>=3.11.2"]
+
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "secagent"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

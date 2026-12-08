@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+PLAN.md
+NOTES.md
+notes/
+plans/
+.cache/
+index/
+results/cache/
+*.npy
+*.log
+.DS_Store
+.pytest_cache/
+.gradio/

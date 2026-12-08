@@ -1,0 +1,43 @@
+{
+  "facts_printed_in_release": 19631,
+  "facts_with_printed_prior_year": 19453,
+  "generated_questions": 65010,
+  "bank_questions_test_and_dev": 9868,
+  "bank_sha256": "d6665d4a00c582edc0cb7ded45781293476269a1559a74104f067c52e864cd7c",
+  "test_questions": 1000,
+  "test_sha256": "568cf67af0ba6e1358a186ce7b393dfc355ff614272af784429589fd32af31b6",
+  "test_by_type": {
+    "lookup": 200,
+    "yoy_pct": 200,
+    "two_quarter": 200,
+    "cross_company": 200,
+    "multi_quarter_sum": 200
+  },
+  "bank_by_type_and_split": {
+    "cross_company": {
+      "dev": 5,
+      "pool": 8825,
+      "test": 821
+    },
+    "lookup": {
+      "dev": 244,
+      "pool": 15884,
+      "test": 3503
+    },
+    "multi_quarter_sum": {
+      "dev": 66,
+      "pool": 4692,
+      "test": 490
+    },
+    "two_quarter": {
+      "dev": 117,
+      "pool": 10804,
+      "test": 1100
+    },
+    "yoy_pct": {
+      "dev": 242,
+      "pool": 14937,
+      "test": 3280
+    }
+  }
+}
