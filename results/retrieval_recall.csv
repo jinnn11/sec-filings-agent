@@ -1,0 +1,7 @@
+qtype,bm25
+cross_company,0.612
+lookup,0.945
+multi_quarter_sum,0.313
+two_quarter,0.745
+yoy_pct,0.495
+all,0.622

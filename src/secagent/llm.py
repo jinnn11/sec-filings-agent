@@ -31,9 +31,11 @@ _lock = threading.Lock()
 
 def api_key() -> str:
     key = os.environ.get("MODEL_API_KEY")
-    if not key:
-        env = os.environ.get("ENV_FILE", str(data.BENCH / ".env"))
-        key = dotenv_values(env).get("MODEL_API_KEY")
+    for env in (os.environ.get("ENV_FILE"), data.REPO / ".env", data.BENCH / ".env"):
+        if key:
+            break
+        if env:
+            key = dotenv_values(env).get("MODEL_API_KEY")
     if not key:
         raise RuntimeError("Set MODEL_API_KEY (or ENV_FILE pointing to a .env with it)")
     return key
