@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SEC Filings Agent Replay</title>
+  <meta name="description" content="Replay of saved runs: a tool-calling LLM agent, single-shot RAG, closed book and oracle context on 1,000 multi-step financial questions over SEC earnings press releases, graded against XBRL.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='3' width='22' height='26' rx='3' fill='%23257de0'/%3E%3Cpath d='M10 10h12M10 15h12M10 20h7' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#questions">Skip to the questions</a>
+
+  <header class="masthead">
+    <div class="wrap">
+      <p class="eyebrow">Replay of saved runs &middot; no live model calls</p>
+      <h1>SEC Filings Agent</h1>
+      <p class="lede">A tool-calling LLM agent that answers multi-step financial questions over SEC earnings press releases, graded automatically against XBRL figures from the matching 10-Q or 10-K.</p>
+      <p class="lede lede-2">Browse the 1,000 frozen test questions and see exactly what each system answered, what it cost, and every step the agent took, all read from the saved run logs.</p>
+      <p class="masthead-links">
+        <a class="button button-primary" href="https://github.com/jinnn11/sec-filings-agent">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          jinnn11/sec-filings-agent
+        </a>
+        <a class="button" href="https://github.com/jinnn11/sec-filings-agent/blob/main/RESULTS.md">Full results and error analysis</a>
+      </p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript><p class="noscript">This page needs JavaScript to load the saved run data. The same results are in the repository&rsquo;s <a href="https://github.com/jinnn11/sec-filings-agent/blob/main/RESULTS.md">RESULTS.md</a>.</p></noscript>
+    <section class="results" aria-labelledby="results-title">
+      <div class="section-head">
+        <h2 id="results-title">Headline results</h2>
+        <p class="section-sub" id="results-sub">Held-out test set, 200 questions per type. Claude Haiku 5.5 unless noted.</p>
+      </div>
+      <div id="results-table" class="results-table">
+        <p class="placeholder">Loading results&hellip;</p>
+      </div>
+      <p class="fineprint" id="results-note"></p>
+    </section>
+
+    <section class="browser" id="questions" aria-labelledby="browser-title">
+      <div class="list-pane">
+        <div class="list-head">
+          <div class="section-head section-head-tight list-title">
+            <h2 id="browser-title">Questions</h2>
+            <button type="button" class="button button-small" id="random">
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><circle cx="5.8" cy="5.8" r=".9" class="dot"/><circle cx="10.2" cy="10.2" r=".9" class="dot"/><circle cx="10.2" cy="5.8" r=".9" class="dot"/><circle cx="5.8" cy="10.2" r=".9" class="dot"/></svg>
+              Random question
+            </button>
+          </div>
+          <div class="controls">
+            <div class="chips" role="group" aria-label="Question type" id="type-filter">
+              <button type="button" class="chip" data-type="" aria-pressed="true">All types</button>
+              <button type="button" class="chip" data-type="lookup" aria-pressed="false">Lookup</button>
+              <button type="button" class="chip" data-type="yoy_pct" aria-pressed="false">YoY % change</button>
+              <button type="button" class="chip" data-type="two_quarter" aria-pressed="false">Two-quarter change</button>
+              <button type="button" class="chip" data-type="cross_company" aria-pressed="false">Cross-company</button>
+              <button type="button" class="chip" data-type="multi_quarter_sum" aria-pressed="false">Multi-quarter sum</button>
+            </div>
+            <div class="search">
+              <label class="visually-hidden" for="search">Search by company or ticker</label>
+              <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+              <input id="search" type="search" placeholder="Company or ticker, e.g. Akamai or NCLH" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="control-row">
+              <label class="switch">
+                <input type="checkbox" id="rag-wrong">
+                <span class="switch-track" aria-hidden="true"></span>
+                <span class="switch-label">Only questions RAG got wrong</span>
+              </label>
+            </div>
+          </div>
+          <p class="list-summary" id="list-summary" aria-live="polite"></p>
+        </div>
+        <ol class="qlist" id="qlist" aria-label="Questions"></ol>
+      </div>
+
+      <div class="detail-pane" id="detail">
+        <p class="placeholder">Loading&hellip;</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <h2>How answers are graded</h2>
+        <p>Every system answers with a number and its scale (for example 1,234.5 and &ldquo;millions&rdquo;), converted to dollars in code. An answer counts as correct when it is within the tolerance shown with the gold answer, which allows only for the release&rsquo;s own rounding. The gold answers are XBRL facts from the 10-Q or 10-K filed with each release, kept only when the figure is printed in the release itself.</p>
+      </div>
+      <div>
+        <h2>About this replay</h2>
+        <p>Everything on this page is read from the run logs in <a href="https://github.com/jinnn11/sec-filings-agent/tree/main/results/runs"><code>results/runs/</code></a> by <code>scripts/build_demo_data.py</code>; nothing calls a model. Wrong answers carry a rule-based error label; misses by the agent and oracle runs were also read by hand. Tool results in the traces are cut to about 300 characters (the logs keep the first 400), and email addresses in release text are hidden.</p>
+        <p class="footer-spend" id="footer-spend"></p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
