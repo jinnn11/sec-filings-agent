@@ -3,6 +3,11 @@
 A tool-using LLM agent that answers multi-step financial questions over SEC earnings
 press releases, scored automatically against XBRL figures from the matching 10-Q/10-K.
 
+**Live demo:** [jinnn11.github.io/sec-filings-agent](https://jinnn11.github.io/sec-filings-agent/)
+replays all 1,000 test questions from the saved runs: each system's answer and cost,
+and every step the agent took. No model is called. The page is in `demo/`; its data is
+built from `results/runs` by `scripts/build_demo_data.py`.
+
 **Results on 1,000 held-out questions (Claude Haiku 5.5):**
 
 - **The tool-calling agent answered 99.2% exactly right** (992/1000, 95% CI
