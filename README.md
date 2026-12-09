@@ -31,6 +31,9 @@ press releases, scored automatically against XBRL figures from the matching 10-Q
 Full results, ablations and the error analysis are in [RESULTS.md](RESULTS.md). Total
 API spend, smoke tests included: $16.00.
 
+![Overview: (a) 4,711 earnings releases are split into 104,317 table-aware chunks in a hybrid BM25 + bge-small-en-v1.5 index, and XBRL facts generate a 9,868-question bank and a frozen 1,000-question test set; (b) closed book, single-shot RAG, a tool-calling agent and an oracle, all on Claude Haiku 5.5, score 0.2%, 57.9%, 99.2% and 98.1% against the XBRL answers](figures/overview.png)
+*Figure 1. (a) Earnings releases are split into table-aware chunks and indexed for hybrid search; XBRL facts from the matching 10-Q/10-K are used only as the answer key, to generate the questions and their gold answers. (b) The same model (Claude Haiku 5.5) answers each of the 1,000 frozen test questions four ways, and every answer is graded automatically against the XBRL gold answer within a rounding tolerance; the bars show accuracy.*
+
 ## The problem
 
 Questions about a company's results ("How much did Dollar General's net income change

@@ -1,0 +1,147 @@
+% Shared preamble for portfolio overview figures (copy verbatim into each figure's .tex)
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{xcolor}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric,shapes.misc}
+% Semantic palette (same meaning in every repo)
+\definecolor{ink}{HTML}{1F2937}     % text, arrows
+\definecolor{cgray}{HTML}{6B7280}   % data sources, datasets, files
+\definecolor{cblue}{HTML}{3B6FB6}   % processing / pipeline steps
+\definecolor{cpurple}{HTML}{7B5EA7} % models, LLMs, learned components
+\definecolor{cgreen}{HTML}{2E8B57}  % evaluation, grading, metrics
+\definecolor{corange}{HTML}{C9731F} % serving, deployment, infrastructure
+\definecolor{cred}{HTML}{B03A2E}    % findings / failure annotations (sparingly)
+\tikzset{
+  every node/.style={text=ink},
+  box/.style={draw=#1, fill=#1!8, line width=0.7pt, rounded corners=2.5pt,
+              minimum height=9mm, inner xsep=5pt, inner ysep=3.5pt, align=center, font=\small},
+  box/.default=cblue,
+  data/.style={cylinder, shape border rotate=90, aspect=0.18, draw=cgray, fill=cgray!8,
+               line width=0.7pt, minimum height=11mm, minimum width=19mm, align=center, font=\small},
+  group/.style={draw=cgray!65, dashed, line width=0.6pt, rounded corners=4pt, inner sep=7pt},
+  grouplabel/.style={font=\scriptsize\bfseries, text=cgray!90!black, anchor=south west, inner sep=2pt},
+  panel/.style={font=\small\bfseries, anchor=south west, inner sep=0pt},
+  arr/.style={-{Stealth[length=2.3mm,width=1.7mm]}, line width=0.75pt, draw=ink!80},
+  darr/.style={arr, dashed},
+  note/.style={font=\scriptsize, text=ink!72, align=center, inner sep=1.5pt},
+  finding/.style={font=\scriptsize\itshape, text=cred, align=center, inner sep=1.5pt},
+  num/.style={font=\scriptsize, text=ink!70},
+}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+% Figure 1 of README.md. Numbers from results/corpus_stats.json, data/questions_manifest.json
+% and results/summary.csv. Build: pdflatex overview.tex; pdftoppm -png -r 300 -singlefile overview.pdf overview
+\begin{document}
+\begin{tikzpicture}
+
+% ============================ (a) ============================
+\def\xA{1.25}  % XBRL facts
+\def\xB{5.55}  % releases / question generator
+\def\xC{10.05} % chunking / question bank
+\def\xD{14.95} % hybrid index / frozen test set
+\def\yA{0}
+\def\yB{-1.9}
+
+\node[panel] at (0,1.03) {(a) Benchmark and index construction};
+
+\node[data, minimum width=29mm, inner ysep=1.5pt] (rel) at (\xB,\yA)
+  {Earnings releases\\[-1pt]{\scriptsize 4,711 from 411 companies}};
+\node[box, minimum width=27mm] (chunk) at (\xC,\yA) {Table-aware\\chunking};
+\node[box, minimum width=34mm] (index) at (\xD,\yA)
+  {Hybrid index\\[-1pt]{\scriptsize BM25 + bge-small-en-v1.5}\\[-2pt]{\scriptsize reciprocal rank fusion}};
+
+\node[data, minimum width=25mm, inner ysep=1.5pt] (xbrl) at (\xA,\yB) {XBRL facts\\[-1pt]{\scriptsize from 10-Q / 10-K}};
+\node[box, minimum width=27mm] (gen) at (\xB,\yB) {Question\\generator};
+\node[data, minimum width=27mm, inner ysep=1.5pt] (bank) at (\xC,\yB) {Question bank\\[-1pt]{\scriptsize 9,868 (test/dev)}};
+\node[data, minimum width=31mm, inner ysep=1.5pt] (test) at (\xD,\yB) {Frozen test set\\[-1pt]{\scriptsize 1,000 (200 per type)}};
+
+\draw[arr] (rel) -- (chunk);
+\draw[arr] (chunk) -- node[num, above] {104,317} node[num, below] {chunks} (index);
+\draw[arr] (xbrl) -- (gen);
+\draw[arr] (gen) -- (bank);
+\draw[arr] (bank) -- node[num, above] {seeded} node[num, below] {draw} (test);
+\draw[arr] (rel) -- node[note, right, align=left, xshift=0.6mm] {keeps only figures\\printed in the release} (gen);
+
+\node[note, left=3mm of rel, align=right] {S\&P 500 non-financials\\8-K EX-99.1, 2023--2026\\from sec-earnings-bench};
+\node[note, anchor=north] at ([yshift=-0.6mm]xbrl.south |- test.south) {revenue, net income,\\diluted EPS};
+\node[note, anchor=north] at ([yshift=-0.6mm]gen.south |- test.south) {lookup $\cdot$ YoY \% $\cdot$ two-quarter\\cross-company $\cdot$ multi-quarter sum};
+\node[note, anchor=north] at ([yshift=-0.6mm]test.south) {held-out companies or\\Jul--Sep 2026 releases};
+
+% ============================ (b) ============================
+\def\yQ{-4.1}
+\def\yC{-5.1}
+\def\yR{-6.1}
+\def\yG{-7.62}   % agent row
+\def\yO{-9.14}
+\def\xBus{2.5}
+\def\xCtx{4.35}
+\def\xLLM{7.0}
+\def\xTool{10.18}
+\def\xGr{13.05}
+\def\xAcc{14.35}
+\def\barw{1.5}
+
+\node[panel] at (0,\yQ+0.56) {(b) Four systems, same model (Claude Haiku 5.5), same grader};
+
+\node[box=cgray, anchor=west, align=left, minimum height=8mm] (q) at (0,\yQ)
+  {\textbf{Test question}\quad\parbox[c]{83mm}{\scriptsize\itshape\raggedright e.g.\ ``How much did Dollar General's net income change from the quarter ended May 1, 2026 to the quarter ended July 31, 2026?''}};
+\node[box=cgray, minimum width=20mm, minimum height=8mm] (gold) at (\xGr,\yQ) {Gold answer\\[-1pt]{\scriptsize \textpm\ tolerance}};
+
+% row headers
+\node[anchor=west, font=\small\bfseries, align=left, inner xsep=0pt] at (0,\yC) {Closed book};
+\node[anchor=west, font=\small\bfseries, align=left, inner xsep=0pt] at (0,\yR) {Single-shot\\RAG};
+\node[anchor=west, font=\small\bfseries, align=left, inner xsep=0pt] at (0,\yG) {Tool-calling\\agent\\[-1pt]{\scriptsize\mdseries (at most 14 turns)}};
+\node[anchor=west, font=\small\bfseries, align=left, inner xsep=0pt] at (0,\yO) {Oracle context\\[-1pt]{\scriptsize\mdseries (upper bound)}};
+
+% models
+\foreach \n/\y in {C/\yC, R/\yR, G/\yG, O/\yO}
+  \node[box=cpurple, minimum width=19mm, minimum height=8mm] (llm\n) at (\xLLM,\y) {Haiku 5.5};
+
+% context
+\node[box, minimum width=26mm, minimum height=8mm] (search) at (\xCtx,\yR) {Hybrid search\\[-1pt]{\scriptsize top-8 chunks}};
+\node[box=cgray, minimum width=26mm, minimum height=8mm] (goldrel) at (\xCtx,\yO) {Gold releases\\[-1pt]{\scriptsize full text}};
+
+% tools: one line per tool, box fitted behind them; submit_answer set apart
+\foreach \i/\t in {1/list\_releases, 2/search\_releases, 3/read\_release, 4/calculator}
+  \node[anchor=west, inner sep=0pt, minimum height=3.3mm] (t\i) at (\xTool-1.25,\yG+0.66-0.33*\i+0.33) {\code{\t}};
+\node[anchor=west, inner sep=0pt, minimum height=3.3mm] (t5) at (\xTool-1.25,\yG-0.79) {\code{submit\_answer}};
+\begin{scope}[on background layer]
+  \node[box, fit=(t1)(t2)(t3)(t4)(t5), inner xsep=5pt, inner ysep=2.5pt] (tools) {};
+  \draw[cblue!50, line width=0.5pt] ($(t4.south -| tools.west)!0.5!(t5.north -| tools.west)$) -- ($(t4.south -| tools.east)!0.5!(t5.north -| tools.east)$);
+\end{scope}
+
+% grader
+\node[box=cgreen, minimum width=20mm, minimum height={(\yC-\yO)*1cm+5mm}] (grader) at (\xGr,{(\yC+\yO)/2})
+  {\textbf{XBRL}\\\textbf{grader}\\[5pt]{\scriptsize answer within}\\[-2pt]{\scriptsize tolerance}\\[5pt]{\scriptsize + error}\\[-2pt]{\scriptsize taxonomy}};
+
+% bus
+\draw[line width=0.75pt, draw=ink!80] (q.south -| \xBus,0) -- (\xBus,\yO);
+\draw[arr] (\xBus,\yC) -- node[note, above, pos=0.42] {question only} (llmC.west);
+\draw[arr] (\xBus,\yR) -- (search.west);
+\draw[arr] (\xBus,\yG) -- (llmG.west);
+\draw[arr] (\xBus,\yO) -- (goldrel.west);
+\draw[arr] (search) -- (llmR);
+\draw[arr] (goldrel) -- (llmO);
+
+% agent loop
+\draw[arr] ([yshift=2mm]llmG.east) -- node[num, above] {call} ([yshift=2mm]llmG.east -| tools.west);
+\draw[arr] ([yshift=-2mm]llmG.east -| tools.west) -- node[num, below] {result} ([yshift=-2mm]llmG.east);
+
+% to grader
+\draw[arr] (llmC.east) -- (llmC.east -| grader.west);
+\draw[arr] (llmR.east) -- node[finding, above, pos=0.5] {one search rarely fetches\\two companies or four quarters} (llmR.east -| grader.west);
+\draw[arr] (t5.east -| tools.east) -- (t5.east -| grader.west);
+\draw[arr] (llmO.east) -- (llmO.east -| grader.west);
+\draw[darr, dash pattern=on 2pt off 1.5pt] (gold) -- (grader);
+
+% accuracy (results/summary.csv)
+\node[note, anchor=west, align=left, inner xsep=0pt] at (\xAcc,\yQ) {\textbf{Accuracy}\\1,000 test questions};
+\foreach \y/\a/\t in {\yC/0.002/0.2, \yR/0.579/57.9, \yG/0.992/99.2, \yO/0.981/98.1} {
+  \fill[cgray!18] (\xAcc,\y-0.11) rectangle ++(\barw,0.22);
+  \fill[cgreen!70] (\xAcc,\y-0.11) rectangle ++(\barw*\a,0.22);
+  \node[anchor=west, font=\small\bfseries, inner sep=1pt] at (\xAcc+\barw+0.1,\y) {\t\%};
+}
+
+\end{tikzpicture}
+\end{document}
