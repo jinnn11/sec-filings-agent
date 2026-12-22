@@ -1,100 +1,84 @@
-# sec-filings-agent
+# An LLM agent that answers questions about company earnings
 
-A tool-using LLM agent that answers multi-step financial questions over SEC earnings
-press releases, scored automatically against XBRL figures from the matching 10-Q/10-K.
+Answering a question about a company's results, such as "How much did Dollar
+General's net income change from the quarter ended May 1, 2026 to the quarter ended
+July 31, 2026?", takes the right reports, the right table and column, the table's unit
+and some arithmetic. A wrong number reads just like a right one. I built an LLM agent
+that answers such questions from 4,711 earnings press releases by searching, reading
+and calculating step by step, and graded every answer against the figures the
+companies filed with the SEC. On 1,000 test questions fixed in advance, it got 99.2%
+exactly right, for about $3 per 1,000 questions, while the common approach of one
+search followed by one answer (single-shot RAG) got 57.9% with the same model.
 
-**Live demo:** [jinnn11.github.io/sec-filings-agent](https://jinnn11.github.io/sec-filings-agent/)
-replays all 1,000 test questions from the saved runs: each system's answer and cost,
-and every step the agent took. No model is called. The page is in `demo/`; its data is
-built from `results/runs` by `scripts/build_demo_data.py`.
-
-**Results on 1,000 held-out questions (Claude Haiku 5.5):**
-
-- **The tool-calling agent answered 99.2% exactly right** (992/1000, 95% CI
-  98.4-99.6%) at $3.04 per 1,000 questions and 5.8 s median latency. That is
-  level with handing the model the right releases outright (98.1%).
-- **Single-shot RAG got 57.9%** (12.5% on cross-company questions). One retrieval
-  pass rarely fetches two companies or four quarters, and 8 chunks often miss the
-  needed table. Closed book: 0.2%.
-- **Hybrid retrieval beats either half alone.** The right release is in the top 8
-  chunks for 84.3% of questions, against 62.2% for BM25 and 79.1% for embeddings.
-- **No unit slips** in any agent answer. In the hand-read misses, the usual cause
-  was a defensible but different line item (continuing operations, "available to
-  common") or a restated prior-period figure.
-- **Claude Sonnet 5.5 as the agent scored 189/200**, against Haiku 5.5's 200/200 on
-  the same questions, at 13x the cost.
-
-| System | Accuracy (95% CI) | $ / 1,000 q | p50 / p95 latency |
-| --- | --- | --- | --- |
-| Closed book | 0.2% (0.1-0.7%) | $0.30 | 2.6 / 5.7 s |
-| Single-shot RAG | 57.9% (54.8-60.9%) | $0.93 | 2.2 / 4.0 s |
-| **Tool-calling agent** | **99.2% (98.4-99.6%)** | **$3.04** | 5.8 / 10.9 s |
-| Oracle context (upper bound) | 98.1% (97.1-98.8%) | $2.86 | 1.9 / 3.2 s |
-
-![Accuracy by question type](results/fig_accuracy_by_type.png)
-
-Full results, ablations and the error analysis are in [RESULTS.md](RESULTS.md). Total
-API spend, smoke tests included: $16.00.
+[Live demo](https://jinnn11.github.io/sec-filings-agent/) (replays all 1,000 questions
+and every step the agent took; no model is called) · [Full results](RESULTS.md) ·
+[Data: sec-earnings-bench](https://github.com/jinnn11/sec-earnings-bench)
 
 ![Overview: (a) 4,711 earnings releases are split into 104,317 table-aware chunks in a hybrid BM25 + bge-small-en-v1.5 index, and XBRL facts generate a 9,868-question bank and a frozen 1,000-question test set; (b) closed book, single-shot RAG, a tool-calling agent and an oracle, all on Claude Haiku 5.5, score 0.2%, 57.9%, 99.2% and 98.1% against the XBRL answers](figures/overview.png)
-*Figure 1. (a) Earnings releases are split into table-aware chunks and indexed for hybrid search; XBRL facts from the matching 10-Q/10-K are used only as the answer key, to generate the questions and their gold answers. (b) The same model (Claude Haiku 5.5) answers each of the 1,000 frozen test questions four ways, and every answer is graded automatically against the XBRL gold answer within a rounding tolerance; the bars show accuracy.*
+*The same model, Claude Haiku 5.5, answers every test question four ways, and one
+grader checks each answer against the figure the company filed with the SEC.*
 
-## The problem
+## What I found
 
-Questions about a company's results ("How much did Dollar General's net income change
-from the quarter ended May 1, 2026 to the quarter ended July 31, 2026?") need the right
-releases, the right table and column, the table's unit, and some arithmetic. Each of
-those steps is a place to go wrong, and a fluent wrong number looks like a right one.
-This project measures how often each kind of system gets such questions exactly
-right, what it costs, and where the misses come from.
+- **The agent did as well as handing the model the right reports outright.** Given the
+  exact releases that hold each answer, the same model scored 98.1%. The two results
+  are within each other's margin of error, so I treat them as on par.
+- **One search rarely gathers two companies or four quarters.** On questions comparing
+  two companies, single-shot RAG got 12.5% right and the agent 99%. The agent can
+  search again for each company and period, read whole tables and use a calculator.
+- **The extra steps were cheap.** The agent made about 7 tool calls per question and
+  cost about three times as much as single-shot RAG, with a median of 5.8 seconds per
+  question.
+- **The agent never got a unit wrong.** Most of its 8 misses were releases that print
+  two defensible figures, such as net income before and after preferred dividends,
+  where the answer key uses the other one.
+- **A larger model didn't help here.** As the agent, Claude Sonnet 5.5 scored lower
+  than Claude Haiku 5.5 on the same 200 questions, at 13 times the cost.
 
-## Data and questions
+## How it works
 
-- **Corpus.** 4,711 earnings press releases (EX-99.1 exhibits of 8-K filings,
-  filed 2023-10-05 to 2026-10-01) from 411 S&P 500 non-financial companies, read in
-  place from [sec-earnings-bench](https://github.com/jinnn11/sec-earnings-bench).
-  Chunked into 104,317 table-aware chunks (a table split across chunks repeats its
-  header rows, so each chunk still says which columns and unit it has).
-- **Answer key.** XBRL facts (revenue, net income attributable to the company,
-  diluted EPS) filed with each release's 10-Q/10-K, kept only when the figure is
-  printed in the release itself. Prior-year comparatives come from the same filing.
-  No system ever sees XBRL values: only the question and the release text.
-- **Five question types**, each with an exact answer and a tolerance that allows
-  only for the release's own rounding (half a cent for EPS; 0.05% or half the
-  figure's precision for dollars; propagated through the arithmetic):
-
-  | Type | Example | Releases needed |
-  | --- | --- | --- |
-  | Lookup | Vertex Pharmaceuticals' total revenue for the quarter ended June 30, 2026 | 1 |
-  | YoY % change | % change in Extra Space Storage's six-month revenue vs a year earlier | 1 |
-  | Two-quarter change | change in a company's net income between two quarters | 2 |
-  | Cross-company | company A's net income minus company B's for the same quarter | 2 |
-  | Multi-quarter sum | a company's revenue summed over 2-4 consecutive quarters | 2-4 |
-
-- **Frozen test set.** 1,000 questions (200 per type) drawn with a fixed seed from
-  the 9,868-question test/dev bank, on the bench's held-out splits only: companies
-  never used for training in the bench (company split), or training companies'
-  releases filed July-September 2026 (time split). `data/questions_manifest.json`
-  holds counts and SHA-256 hashes; the file is interleaved by type, so any prefix
-  (such as the first 500) is balanced.
-
-## Systems
+1. Split 4,711 earnings press releases from 411 S&P 500 non-financial companies, read
+   in place from [sec-earnings-bench](https://github.com/jinnn11/sec-earnings-bench),
+   into 104,317 table-aware chunks: a table split across chunks repeats its header
+   rows, so each chunk still says which columns and unit it has.
+2. Generate questions with exact answers from the XBRL facts (revenue, net income,
+   diluted EPS) filed with each release's 10-Q or 10-K, keeping a figure only when the
+   release itself prints it. There are five types, from a single lookup to a sum over
+   up to four quarters, and the test set has 200 of each, drawn only from companies and
+   dates that sec-earnings-bench held out. No system ever sees the XBRL values.
+3. Index the chunks for hybrid search: BM25 keyword search plus bge-small-en-v1.5
+   embeddings, combined by reciprocal-rank fusion.
+4. Answer every test question four ways with the same model, Claude Haiku 5.5 at
+   medium effort. Every system replies with a number plus its scale ("1,234.5" and
+   "millions"), and code converts it to dollars.
+5. Grade each answer against the XBRL figure, allowing only for the release's own
+   rounding, and read every miss of the runs that had the right releases in hand.
 
 | System | What the model gets |
 | --- | --- |
 | Closed book | the question only |
-| Single-shot RAG | the question plus the top 8 chunks from hybrid retrieval (BM25 + bge-small embeddings, reciprocal-rank fusion) |
-| Tool-calling agent | tools to list a company's releases, search chunks with company/period filters, read chunks of a release, a calculator, and submit an answer with cited accession numbers; at most 14 model turns |
-| Oracle context | the full text of the releases that hold the answer (an upper bound for reading and arithmetic, not a deployable system) |
+| Single-shot RAG | the question plus the top 8 chunks from hybrid search |
+| Tool-calling agent | tools to list a company's releases, search chunks with company and period filters, read chunks of a release, a calculator, and a tool to submit the answer with the releases it used; at most 14 model turns |
+| Oracle context | the full text of the releases that hold the answer: an upper bound for reading and arithmetic, not a system you could deploy |
 
-All systems answer in the same structured form: a number plus its scale ("1,234.5"
-and "millions"), converted to dollars in code, a design carried over from the
-bench, where unit slips were 80% of open models' errors.
+Built with Python 3.11 and uv; the Anthropic API; a BM25 index in plain Python and
+NumPy; bge-small-en-v1.5 embeddings through transformers and PyTorch; pandas and
+matplotlib for the report; Gradio for an interactive app; and plain HTML, CSS and
+JavaScript for the replay demo on GitHub Pages. The question types with examples, the
+tolerances, how the test set was drawn and the code layout are in
+[docs/method.md](docs/method.md).
 
-## How to run
+## Run it
+
+Requires Python 3.11 and [uv](https://docs.astral.sh/uv/), an Anthropic API key, and a
+clone of [sec-earnings-bench](https://github.com/jinnn11/sec-earnings-bench) with its
+data downloaded (the commands are in its
+[docs/reproduce.md](https://github.com/jinnn11/sec-earnings-bench/blob/main/docs/reproduce.md)).
+The releases and XBRL facts are read from there in place; nothing is copied.
 
 ```bash
 uv sync --all-extras                      # Python 3.11+
+source .venv/bin/activate
 export BENCH_DIR=~/code/sec-earnings-bench  # releases and XBRL facts, read in place
 echo "MODEL_API_KEY=..." > .env           # Anthropic API key (gitignored)
 
@@ -104,16 +88,49 @@ python -m secagent.embed                  # dense embeddings
 python -m secagent.retrieval_eval         # retrieval recall, no model calls
 python -m secagent.run agent --n 500      # also: closed_book, rag, oracle
 python -m secagent.report                 # tables and figures in results/
+python -m secagent.analysis               # the numbers behind RESULTS.md's analysis
 python app.py                             # Gradio demo
 pytest
 ```
 
-## Layout
+The replay demo is a static page in `demo/`; `scripts/build_demo_data.py` builds its
+data from the saved runs in `results/runs/`.
 
-```
-src/secagent/   questions.py  chunks.py  bm25.py  embed.py  retrieve.py
-                systems.py    llm.py     grade.py taxonomy.py run.py  report.py
-data/           question bank, frozen test set, manifest
-results/        runs/*.jsonl (one line per question), summary tables, figures
-app.py          Gradio demo
-```
+## Results in more detail
+
+Claude Haiku 5.5 at medium effort, on the 1,000 frozen test questions:
+
+| System | Accuracy (95% CI) | $ / 1,000 questions | p50 / p95 latency |
+| --- | --- | --- | --- |
+| Closed book | 0.2% (0.1-0.7%) | $0.30 | 2.6 / 5.7 s |
+| Single-shot RAG | 57.9% (54.8-60.9%) | $0.93 | 2.2 / 4.0 s |
+| Tool-calling agent | 99.2% (98.4-99.6%) | $3.04 | 5.8 / 10.9 s |
+| Oracle context | 98.1% (97.1-98.8%) | $2.86 | 1.9 / 3.2 s |
+
+- By question type, single-shot RAG ranged from 86.0% on lookups to 12.5% on
+  cross-company questions; the agent scored 98.5% to 100% on every type.
+- Hybrid search finds more of the releases a question needs than either half alone:
+  84.3% of them are in the top 8 chunks, against 62.2% for BM25 and 79.1% for the
+  embeddings. Even when every needed release was among its 8 chunks, RAG was right
+  only 74% of the time, because the chunk with the needed table or column was often
+  missing.
+- On the first 100 questions, the agent scored 98 without its release listing and 99
+  without the listing and its search filters, against 100 with every tool. The gain
+  comes from the loop (searching again, reading whole tables, calculating), not from
+  the metadata.
+- Total API spend for the project, smoke tests and ablations included: $16.00.
+
+The charts, the ablations, retrieval by question type, every miss read by hand, and the
+caveats are in [RESULTS.md](RESULTS.md).
+
+## Data and license
+
+The releases and the XBRL answer key come from SEC EDGAR, through
+[sec-earnings-bench](https://github.com/jinnn11/sec-earnings-bench). `data/` holds the
+question bank and the frozen test set, and `results/runs/` a record of every question,
+answer and agent step. Code: MIT ([LICENSE](LICENSE)).
+
+## Author
+
+Nathan Sankaran · [swaminathansankaran.com](https://www.swaminathansankaran.com) ·
+[GitHub](https://github.com/jinnn11)

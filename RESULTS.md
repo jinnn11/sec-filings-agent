@@ -6,7 +6,8 @@ Every number here comes from a file under `results/`: `summary.csv` and
 `spend.csv`. Per-question records, including every agent step, are in `results/runs/`.
 
 Model: Claude Haiku 5.5 at medium effort unless noted. Test set: the frozen 1,000
-questions (200 per type) from held-out companies or the held-out time window.
+questions (200 per type) from held-out companies or the held-out time window. How the
+questions and systems are built is in [docs/method.md](docs/method.md).
 
 ## Headline
 
@@ -123,10 +124,3 @@ split into small groups.
   figure rounded more coarsely than the release prints is marked wrong.
 - The question generator imports the bench's matcher to keep only figures printed
   in each release. The bench repository is read, never changed.
-
-## Résumé bullets
-
-- Built a tool-calling LLM agent over 4,711 SEC earnings releases that answered 99.2% of 1,000 held-out multi-step financial questions, auto-graded against XBRL, vs 57.9% for single-shot RAG.
-- Generated 9,868 exact-answer questions from XBRL facts across 5 types (lookup, YoY %, quarter-over-quarter, cross-company, multi-quarter sum) and froze a 1,000-question test set on held-out companies and dates.
-- Built hybrid retrieval (BM25 + bge-small embeddings, reciprocal-rank fusion) over 104K table-aware chunks, lifting top-8 recall of the right release from 62.2% to 84.3%.
-- Ran the agent at $3.04 per 1,000 questions (5.8 s median) on Claude Haiku 5.5; it scored 200/200 vs 189/200 for Sonnet 5.5 at 13x the cost, and every miss was read and categorized by hand.
